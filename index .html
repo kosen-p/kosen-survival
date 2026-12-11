@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070b14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>やばい！高専生に囲まれた！ (Kosen Survivor)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(15, 23, 42, 0.92);
+    --accent: #38bdf8;
+    --accent2: #f43f5e;
+    --gold: #facc15;
+    --ok: #22c55e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, #111c33 0%, #070b14 85%);
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 10px 14px; pointer-events: none;
+    display: none; flex-direction: column; gap: 8px; z-index: 10;
+  }
+  .hud-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  }
+  .badge {
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 5px 10px; border-radius: 999px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .xp-wrap {
+    width: 100%; height: 12px; background: rgba(30, 41, 59, 0.9);
+    border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+  }
+  #xpBar {
+    width: 0%; height: 100%;
+    background: linear-gradient(90deg, #22c55e, #38bdf8, #a855f7);
+    transition: width 0.15s ease;
+  }
+  .hud-bottom {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .hp-wrap {
+    width: 220px; max-width: 55vw; height: 14px; background: rgba(30,41,59,0.9);
+    border-radius: 999px; overflow: hidden; border: 1px solid rgba(244,63,94,0.4);
+  }
+  #hpBar {
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, #e11d48, #fb7185);
+    transition: width 0.12s ease;
+  }
+  .hud-btns { pointer-events: auto; display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(15, 23, 42, 0.85); color: var(--text);
+    border: 1px solid rgba(148,163,184,0.3); border-radius: 10px;
+    padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  /* Overlays */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(5, 8, 17, 0.86);
+    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
+    padding: 16px; z-index: 20; overflow-y: auto;
+  }
+  .card {
+    width: 100%; max-width: 540px; background: var(--panel);
+    border: 1px solid rgba(148,163,184,0.22); border-radius: 20px;
+    padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .ad-banner {
+    background: linear-gradient(135deg, #1e1b4b, #31102f);
+    border: 1px solid rgba(244,63,94,0.45); border-radius: 14px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .ad-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 13px; font-weight: 800;
+  }
+  .ad-ng { background: rgba(239, 68, 68, 0.16); color: #fca5a5; text-decoration: line-through; }
+  .ad-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+  h1 {
+    margin: 4px 0 8px; font-size: clamp(24px, 5vw, 34px); line-height: 1.18;
+    background: linear-gradient(90deg, #38bdf8, #facc15, #f43f5e);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0 0 16px; }
+  .btn-primary {
+    width: 100%; padding: 14px 18px; border: none; border-radius: 14px;
+    background: linear-gradient(90deg, #f43f5e, #f97316, #facc15);
+    color: #090d16; font-size: 17px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(244,63,94,0.35);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn-sec {
+    flex: 1; min-width: 130px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid rgba(148,163,184,0.3); background: rgba(30,41,59,0.8);
+    color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Upgrade choices */
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .choice-btn {
+    text-align: left; padding: 14px; border-radius: 14px;
+    border: 1px solid rgba(56,189,248,0.35); background: rgba(15,23,42,0.95);
+    color: var(--text); cursor: pointer; transition: transform 0.1s, border-color 0.1s;
+  }
+  .choice-btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .choice-title { font-size: 15px; font-weight: 800; color: var(--gold); }
+  .choice-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  /* Source modal */
+  pre {
+    background: #020617; border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 12px; padding: 12px; max-height: 52vh; overflow: auto;
+    font-size: 11px; line-height: 1.45; color: #cbd5e1; white-space: pre;
+  }
+
+  /* Right-half floating touch pad + Dash button */
+  #rightPadZone {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 50vw;
+    display: none; z-index: 11; touch-action: none;
+  }
+  #padHint {
+    position: absolute; right: 18px; bottom: 108px;
+    font-size: 11px; font-weight: 700; color: rgba(148, 163, 184, 0.65);
+    pointer-events: none; text-align: right;
+  }
+  #floatStickBase {
+    position: fixed; width: 116px; height: 116px; margin-left: -58px; margin-top: -58px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.12);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    display: none; pointer-events: none; z-index: 12;
+  }
+  #floatStickKnob {
+    position: absolute; left: 33px; top: 33px; width: 50px; height: 50px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.65);
+    border: 2px solid #e0f2fe; pointer-events: none;
+  }
+  #dashBtn {
+    position: absolute; left: 20px; bottom: 24px; width: 76px; height: 76px;
+    border-radius: 50%; background: rgba(244,63,94,0.38);
+    border: 2px solid rgba(251,113,133,0.85); color: #fff; font-weight: 900;
+    font-size: 13px; display: none; align-items: center; justify-content: center;
+    z-index: 13; cursor: pointer; touch-action: none;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="badge">⏱ <span id="timeTxt">00:00</span></div>
+      <div class="badge">🎓 Lv.<span id="lvTxt">1</span> 単位</div>
+      <div class="badge">💀 撃破 <span id="killTxt">0</span></div>
+    </div>
+    <div class="xp-wrap"><div id="xpBar"></div></div>
+    <div class="hud-bottom">
+      <div class="hp-wrap"><div id="hpBar"></div></div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="pauseBtn">一時停止</button>
+        <button class="icon-btn" id="srcBtnHud">ソース</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tablet / Touch Right-Half Movement Zone -->
+  <div id="rightPadZone">
+    <div id="padHint">画面右半分：どこでもドラッグ移動</div>
+  </div>
+  <div id="floatStickBase"><div id="floatStickKnob"></div></div>
+  <button id="dashBtn">徹夜<br>DASH</button>
+
+  <!-- Title Overlay -->
+  <div class="overlay" id="titleOverlay">
+    <div class="card">
+      <div class="ad-banner">
+        <div class="ad-row ad-ng">❌ やばい！少女に囲まれた！</div>
+        <div class="ad-row ad-ok">⭕ やばい！高専生に囲まれた！</div>
+      </div>
+      <h1>やばい！高専生に囲まれた！</h1>
+      <p class="sub">
+        気づいたら学食も実験室も高専生だらけ！？<br>
+        迫りくるエナドリ民・機械科スパナ勢・留年確定先輩を蹴散らし、単位（EXPジェム）を集めて生き残れ！<br>
+        操作：WASD / 矢印キー（タブレットは画面右半分どこでもドラッグ移動）、Space / ボタンで徹夜ダッシュ。
+      </p>
+      <button class="btn-primary" id="startBtn">▶ 今すぐ単位を守りに行く</button>
+      <div class="btn-row">
+        <button class="btn-sec" id="openSrcBtn">📜 ソースコード公開</button>
+        <button class="btn-sec" id="soundToggleBtn">🔊 SE: ON</button>
+        <button class="btn-sec" id="installPwaBtn" style="display:none;">📲 アプリ追加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Up Overlay -->
+  <div class="overlay" id="lvOverlay" style="display:none;">
+    <div class="card">
+      <h2 style="margin:0 0 6px; color:#facc15;">🎓 単位取得チャンス！スキル選択</h2>
+      <p class="sub" style="margin-bottom:10px;">高専の叡智（または狂気）を1つ選んで強化しよう</p>
+      <div class="choices" id="choiceList"></div>
+    </div>
+  </div>
+
+  <!-- Pause / GameOver Overlay -->
+  <div class="overlay" id="endOverlay" style="display:none;">
+    <div class="card">
+      <h2 id="endTitle" style="margin:0 0 8px;">留年確定…！</h2>
+      <p class="sub" id="endStats"></p>
+      <button class="btn-primary" id="retryBtn">↻ もう一回挑戦する</button>
+      <div class="btn-row">
+        <button class="btn-sec" id="backTitleBtn">タイトルへ</button>
+        <button class="btn-sec" id="srcBtnEnd">📜 ソースコード</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Source Code Modal -->
+  <div class="overlay" id="srcOverlay" style="display:none;">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">📜 オープンソースコード (単一HTML)</h3>
+        <button class="icon-btn" id="closeSrcBtn">✕ 閉じる</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px;">外部通信なし・完全ローカル動作。全文コピーして改造・確認できます。</p>
+      <pre id="srcCodeBlock"></pre>
+      <div class="btn-row">
+        <button class="btn-primary" id="copySrcBtn" style="font-size:14px; padding:11px;">📋 ソースコードをコピー</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // PWA setup (dynamic manifest + Service Worker via Blob URL for single-file hosting)
+  (() => {
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0f172a"/><circle cx="96" cy="96" r="56" fill="#facc15"/><text x="96" y="106" text-anchor="middle" font-size="34" font-weight="900" fill="#090d16" font-family="sans-serif">高専生</text></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+
+    const appleLink = document.createElement('link');
+    appleLink.rel = 'apple-touch-icon';
+    appleLink.href = iconUrl;
+    document.head.appendChild(appleLink);
+
+    const manifest = {
+      name: 'やばい！高専生に囲まれた！',
+      short_name: '高専サバイバー',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#070b14',
+      theme_color: '#070b14',
+      icons: [
+        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = manifestUrl;
+    document.head.appendChild(manifestLink);
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      const swCode = `
+        const CACHE = 'kosen-survivor-v1';
+        self.addEventListener('install', (e) => {
+          e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./'])).catch(() => {}));
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (e) => {
+          e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+          self.clients.claim();
+        });
+        self.addEventListener('fetch', (e) => {
+          if (e.request.method !== 'GET') return;
+          e.respondWith(
+            caches.match(e.request).then((cached) => cached || fetch(e.request).then((res) => {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+              return res;
+            }).catch(() => cached))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl, { scope: './' }).catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installPwaBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    };
+  })();
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Sound effect helper (Web Audio API, no external files)
+  let soundOn = true;
+  let audioCtx = null;
+  function playTone(freq, dur = 0.08, type = 'square', vol = 0.06) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // Resize canvas
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Game state
+  const state = {
+    mode: 'title', // 'title' | 'playing' | 'levelup' | 'paused' | 'gameover'
+    time: 0,
+    kills: 0,
+    level: 1,
+    xp: 0,
+    xpToNext: 10,
+    dashCooldown: 0,
+    dashTimer: 0,
+    spawnTimer: 0,
+    bossSpawned: 0
+  };
+
+  const player = {
+    x: 0, y: 0, r: 16,
+    hp: 100, maxHp: 100,
+    speed: 220,
+    invuln: 0,
+    weapons: {
+      pointer: { lv: 1, cd: 0 },     // C言語ポインタ弾
+      solder: { lv: 0, angle: 0 },    // はんだごてオービット
+      report: { lv: 0, cd: 0 },      // 締切5分前レポート爆撃
+      sudo: { lv: 0, cd: 0 }         // sudo rm -rf 衝撃波
+    }
+  };
+
+  let enemies = [];
+  let bullets = [];
+  let gems = [];
+  let particles = [];
+  let floatingTexts = [];
+
+  // Input handling
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.code === 'Space' && state.mode === 'playing') {
+      e.preventDefault();
+      triggerDash();
+    }
+    if (e.key === 'Escape') {
+      if (state.mode === 'playing') setPaused(true);
+      else if (state.mode === 'paused') setPaused(false);
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+  // Tablet / Touch right-half floating stick
+  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const rightPadZone = document.getElementById('rightPadZone');
+  const floatStickBase = document.getElementById('floatStickBase');
+  const floatStickKnob = document.getElementById('floatStickKnob');
+  const dashBtn = document.getElementById('dashBtn');
+  let joyVec = { x: 0, y: 0 };
+  let joyTouchId = null;
+  let stickOrigin = { x: 0, y: 0 };
+
+  function updateTouchControls() {
+    const show = isTouch && (state.mode === 'playing' || state.mode === 'paused');
+    rightPadZone.style.display = show ? 'block' : 'none';
+    dashBtn.style.display = show ? 'flex' : 'none';
+    if (!show) {
+      joyTouchId = null;
+      joyVec = { x: 0, y: 0 };
+      floatStickBase.style.display = 'none';
+    }
+  }
+
+  function updateFloatingStick(cx, cy) {
+    let dx = cx - stickOrigin.x;
+    let dy = cy - stickOrigin.y;
+    const maxR = 40;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    floatStickKnob.style.left = (33 + dx) + 'px';
+    floatStickKnob.style.top = (33 + dy) + 'px';
+    joyVec.x = dist > 5 ? dx / maxR : 0;
+    joyVec.y = dist > 5 ? dy / maxR : 0;
+  }
+
+  rightPadZone.addEventListener('touchstart', (e) => {
+    if (state.mode !== 'playing') return;
+    for (const t of e.changedTouches) {
+      if (t.clientX >= window.innerWidth * 0.5 && joyTouchId === null) {
+        joyTouchId = t.identifier;
+        stickOrigin = { x: t.clientX, y: t.clientY };
+        floatStickBase.style.left = t.clientX + 'px';
+        floatStickBase.style.top = t.clientY + 'px';
+        floatStickBase.style.display = 'block';
+        updateFloatingStick(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: true });
+
+  rightPadZone.addEventListener('touchmove', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        updateFloatingStick(t.clientX, t.clientY);
+      }
+    }
+  }, { passive: true });
+
+  function resetJoy(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        joyTouchId = null;
+        joyVec = { x: 0, y: 0 };
+        floatStickBase.style.display = 'none';
+        floatStickKnob.style.left = '33px';
+        floatStickKnob.style.top = '33px';
+      }
+    }
+  }
+  rightPadZone.addEventListener('touchend', resetJoy);
+  rightPadZone.addEventListener('touchcancel', resetJoy);
+
+  dashBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (state.mode === 'playing') triggerDash();
+  });
+
+  function triggerDash() {
+    if (state.dashCooldown <= 0) {
+      state.dashTimer = 0.22;
+      state.dashCooldown = 1.4;
+      playTone(620, 0.1, 'sawtooth', 0.06);
+      addFloatingText(player.x, player.y - 24, '徹夜DASH!', '#38bdf8');
+    }
+  }
+
+  // Enemy templates
+  const ENEMY_TYPES = [
+    { name: '情報科エナドリ民', color: '#38bdf8', hp: 22, spd: 86, r: 14, xp: 3, dmg: 10 },
+    { name: '機械科スパナ勢', color: '#f97316', hp: 38, spd: 72, r: 16, xp: 4, dmg: 14 },
+    { name: '留年確定先輩', color: '#a855f7', hp: 28, spd: 128, r: 15, xp: 5, dmg: 16 },
+    { name: '【BOSS】徹夜明けロボコン勢', color: '#f43f5e', hp: 340, spd: 64, r: 28, xp: 25, dmg: 24, boss: true }
+  ];
+
+  function spawnEnemy(forceBoss = false) {
+    const w = window.innerWidth, h = window.innerHeight;
+    const edge = Math.floor(Math.random() * 4);
+    const pad = 40;
+    let sx = player.x, sy = player.y;
+    if (edge === 0) { sx = player.x + (Math.random() - 0.5) * w; sy = player.y - h / 2 - pad; }
+    else if (edge === 1) { sx = player.x + (Math.random() - 0.5) * w; sy = player.y + h / 2 + pad; }
+    else if (edge === 2) { sx = player.x - w / 2 - pad; sy = player.y + (Math.random() - 0.5) * h; }
+    else { sx = player.x + w / 2 + pad; sy = player.y + (Math.random() - 0.5) * h; }
+
+    let tpl = ENEMY_TYPES[Math.floor(Math.random() * 3)];
+    if (forceBoss) tpl = ENEMY_TYPES[3];
+
+    const scale = 1 + state.time / 55;
+    enemies.push({
+      x: sx, y: sy,
+      r: tpl.r,
+      color: tpl.color,
+      name: tpl.name,
+      hp: Math.round(tpl.hp * scale),
+      maxHp: Math.round(tpl.hp * scale),
+      spd: tpl.spd * (forceBoss ? 1 : Math.min(1.45, 1 + state.time / 180)),
+      xp: tpl.xp,
+      dmg: tpl.dmg,
+      boss: !!tpl.boss
+    });
+  }
+
+  function addFloatingText(x, y, text, color = '#facc15') {
+    floatingTexts.push({ x, y, text, color, life: 0.85 });
+  }
+
+  function addParticles(x, y, color, count = 8) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 140;
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color, life: 0.45 });
+    }
+  }
+
+  // Upgrade pool
+  const UPGRADES = [
+    {
+      id: 'pointer',
+      title: '💻 C言語ポインタ射出 (*ptr++)',
+      desc: '最も近い高専生へポインタ弾を高速連射。レベルアップで弾数＆威力強化。',
+      apply: () => { player.weapons.pointer.lv++; }
+    },
+    {
+      id: 'solder',
+      title: '🔥 はんだごてバリア (300℃)',
+      desc: '周囲を回るはんだごてで接触する敵を焼く。レベルアップで本数＆回転速度UP。',
+      apply: () => { player.weapons.solder.lv++; }
+    },
+    {
+      id: 'report',
+      title: '📄 締切5分前レポート爆撃',
+      desc: '範囲ダメージのレポート束を投下。高専生の集中力を削ぐ。',
+      apply: () => { player.weapons.report.lv++; }
+    },
+    {
+      id: 'sudo',
+      title: '⚡ sudo rm -rf 衝撃波',
+      desc: '周囲の敵を吹き飛ばす危険なコマンド衝撃波を定期発動。',
+      apply: () => { player.weapons.sudo.lv++; }
+    },
+    {
+      id: 'heal',
+      title: '🥤 モンエナ箱買い＆単位回復',
+      desc: 'HPを45回復し、最大HPを+15する。カフェインで眠気も吹っ飛ぶ。',
+      apply: () => {
+        player.maxHp += 15;
+        player.hp = Math.min(player.maxHp, player.hp + 45);
+      }
+    },
+    {
+      id: 'haste',
+      title: '👟 購買ダッシュ靴 (移動速度+15%)',
+      desc: '昼休みの購買戦争を生き抜く脚力を手に入れる。',
+      apply: () => { player.speed *= 1.15; }
+    }
+  ];
+
+  function openLevelUp() {
+    state.mode = 'levelup';
+    updateTouchControls();
+    playTone(523, 0.12, 'triangle', 0.08);
+    setTimeout(() => playTone(659, 0.12, 'triangle', 0.08), 90);
+    setTimeout(() => playTone(784, 0.16, 'triangle', 0.08), 180);
+
+    const list = document.getElementById('choiceList');
+    list.innerHTML = '';
+    const pool = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
+    for (const upg of pool) {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = `<div class="choice-title">${upg.title}</div><div class="choice-desc">${upg.desc}</div>`;
+      btn.onclick = () => {
+        upg.apply();
+        document.getElementById('lvOverlay').style.display = 'none';
+        state.mode = 'playing';
+        updateTouchControls();
+      };
+      list.appendChild(btn);
+    }
+    document.getElementById('lvOverlay').style.display = 'flex';
+  }
+
+  function gainXp(amount) {
+    state.xp += amount;
+    while (state.xp >= state.xpToNext) {
+      state.xp -= state.xpToNext;
+      state.level++;
+      state.xpToNext = Math.round(state.xpToNext * 1.35 + 4);
+      openLevelUp();
+      break;
+    }
+    updateHud();
+  }
+
+  function setPaused(p) {
+    if (state.mode !== 'playing' && state.mode !== 'paused') return;
+    state.mode = p ? 'paused' : 'playing';
+    updateTouchControls();
+    const endOverlay = document.getElementById('endOverlay');
+    if (p) {
+      document.getElementById('endTitle').textContent = '⏸ 一時停止中';
+      document.getElementById('endStats').textContent = `生存時間 ${formatTime(state.time)} / 撃破 ${state.kills} / 単位 Lv.${state.level}`;
+      document.getElementById('retryBtn').textContent = '▶ ゲーム再開';
+      endOverlay.style.display = 'flex';
+    } else {
+      endOverlay.style.display = 'none';
+    }
+  }
+
+  function gameOver() {
+    state.mode = 'gameover';
+    updateTouchControls();
+    playTone(190, 0.35, 'sawtooth', 0.09);
+    document.getElementById('endTitle').textContent = '💥 留年確定…！高専生に囲まれた！';
+    document.getElementById('endStats').textContent =
+      `生存時間：${formatTime(state.time)} ／ 撃破数：${state.kills} ／ 到達：単位 Lv.${state.level}`;
+    document.getElementById('retryBtn').textContent = '↻ もう一回挑戦する';
+    document.getElementById('endOverlay').style.display = 'flex';
+  }
+
+  function resetGame() {
+    state.time = 0;
+    state.kills = 0;
+    state.level = 1;
+    state.xp = 0;
+    state.xpToNext = 10;
+    state.dashCooldown = 0;
+    state.dashTimer = 0;
+    state.spawnTimer = 0;
+    state.bossSpawned = 0;
+
+    player.x = 0; player.y = 0;
+    player.hp = 100; player.maxHp = 100;
+    player.speed = 220; player.invuln = 0;
+    player.weapons = {
+      pointer: { lv: 1, cd: 0 },
+      solder: { lv: 0, angle: 0 },
+      report: { lv: 0, cd: 0 },
+      sudo: { lv: 0, cd: 0 }
+    };
+
+    enemies = []; bullets = []; gems = []; particles = []; floatingTexts = [];
+    document.getElementById('titleOverlay').style.display = 'none';
+    document.getElementById('lvOverlay').style.display = 'none';
+    document.getElementById('endOverlay').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    state.mode = 'playing';
+    updateTouchControls();
+    updateHud();
+  }
+
+  function formatTime(sec) {
+    const s = Math.floor(sec);
+    const m = Math.floor(s / 60);
+    return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function updateHud() {
+    document.getElementById('timeTxt').textContent = formatTime(state.time);
+    document.getElementById('lvTxt').textContent = state.level;
+    document.getElementById('killTxt').textContent = state.kills;
+    document.getElementById('xpBar').style.width = Math.min(100, (state.xp / state.xpToNext) * 100) + '%';
+    document.getElementById('hpBar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+  }
+
+  function update(dt) {
+    if (state.mode !== 'playing') return;
+
+    state.time += dt;
+    if (state.dashCooldown > 0) state.dashCooldown -= dt;
+    if (state.dashTimer > 0) state.dashTimer -= dt;
+    if (player.invuln > 0) player.invuln -= dt;
+
+    // Periodic boss every 30s
+    const bossWave = Math.floor(state.time / 30);
+    if (bossWave > state.bossSpawned) {
+      state.bossSpawned = bossWave;
+      spawnEnemy(true);
+      addFloatingText(player.x, player.y - 45, '⚠ ボス襲来！徹夜明けロボコン勢', '#f43f5e');
+    }
+
+    // Player movement
+    let mx = joyVec.x, my = joyVec.y;
+    if (keys['w'] || keys['arrowup']) my -= 1;
+    if (keys['s'] || keys['arrowdown']) my += 1;
+    if (keys['a'] || keys['arrowleft']) mx -= 1;
+    if (keys['d'] || keys['arrowright']) mx += 1;
+    const len = Math.hypot(mx, my);
+    if (len > 1) { mx /= len; my /= len; }
+
+    const spdMult = state.dashTimer > 0 ? 2.4 : 1.0;
+    player.x += mx * player.speed * spdMult * dt;
+    player.y += my * player.speed * spdMult * dt;
+
+    // Spawn enemies
+    state.spawnTimer -= dt;
+    const interval = Math.max(0.24, 0.95 - state.time * 0.008);
+    if (state.spawnTimer <= 0) {
+      state.spawnTimer = interval;
+      spawnEnemy(false);
+    }
+
+    // Weapon 1: Pointer shots
+    const pw = player.weapons.pointer;
+    pw.cd -= dt;
+    if (pw.lv > 0 && pw.cd <= 0 && enemies.length > 0) {
+      pw.cd = Math.max(0.16, 0.55 - pw.lv * 0.04);
+      let nearest = enemies[0], bestD = Infinity;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) { bestD = d; nearest = e; }
+      }
+      const baseAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      const count = Math.min(5, 1 + Math.floor((pw.lv - 1) / 2));
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.14;
+        const a = baseAngle + spread;
+        bullets.push({
+          x: player.x, y: player.y,
+          vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
+          r: 6, dmg: 14 + pw.lv * 5, life: 1.3, label: '*ptr'
+        });
+      }
+      playTone(880, 0.04, 'square', 0.03);
+    }
+
+    // Weapon 2: Soldering iron orbit
+    const sw = player.weapons.solder;
+    if (sw.lv > 0) {
+      sw.angle += dt * (2.6 + sw.lv * 0.35);
+      const count = Math.min(6, 1 + sw.lv);
+      const orbitR = 56;
+      for (let i = 0; i < count; i++) {
+        const ang = sw.angle + (i * Math.PI * 2) / count;
+        const hx = player.x + Math.cos(ang) * orbitR;
+        const hy = player.y + Math.sin(ang) * orbitR;
+        for (const e of enemies) {
+          if (Math.hypot(e.x - hx, e.y - hy) < e.r + 10) {
+            e.hp -= (28 + sw.lv * 10) * dt * 4;
+            if (Math.random() < 0.15) addParticles(e.x, e.y, '#fb923c', 2);
+          }
+        }
+      }
+    }
+
+    // Weapon 3: Report bomb
+    const rw = player.weapons.report;
+    rw.cd -= dt;
+    if (rw.lv > 0 && rw.cd <= 0 && enemies.length > 0) {
+      rw.cd = Math.max(0.9, 2.3 - rw.lv * 0.18);
+      const target = enemies[Math.floor(Math.random() * enemies.length)];
+      const rad = 65 + rw.lv * 10;
+      addParticles(target.x, target.y, '#facc15', 14);
+      addFloatingText(target.x, target.y - 16, '締切5分前!', '#facc15');
+      playTone(300, 0.14, 'sawtooth', 0.06);
+      for (const e of enemies) {
+        if (Math.hypot(e.x - target.x, e.y - target.y) <= rad + e.r) {
+          e.hp -= 35 + rw.lv * 16;
+        }
+      }
+    }
+
+    // Weapon 4: sudo rm -rf shockwave
+    const dw = player.weapons.sudo;
+    dw.cd -= dt;
+    if (dw.lv > 0 && dw.cd <= 0) {
+      dw.cd = Math.max(1.8, 4.2 - dw.lv * 0.3);
+      const rad = 115 + dw.lv * 15;
+      addParticles(player.x, player.y, '#c084fc', 18);
+      addFloatingText(player.x, player.y - 26, 'sudo rm -rf', '#d8b4fe');
+      playTone(150, 0.2, 'square', 0.06);
+      for (const e of enemies) {
+        const dx = e.x - player.x, dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist <= rad + e.r) {
+          e.hp -= 45 + dw.lv * 20;
+          e.x += (dx / dist) * 48;
+          e.y += (dy / dist) * 48;
+        }
+      }
+    }
+
+    // Update bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+      let hit = false;
+      for (const e of enemies) {
+        if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
+          e.hp -= b.dmg;
+          addParticles(b.x, b.y, '#38bdf8', 4);
+          hit = true;
+          break;
+        }
+      }
+      if (hit || b.life <= 0) bullets.splice(i, 1);
+    }
+
+    // Update enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      const dx = player.x - e.x, dy = player.y - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      e.x += (dx / dist) * e.spd * dt;
+      e.y += (dy / dist) * e.spd * dt;
+
+      // Contact damage
+      if (dist < e.r + player.r && player.invuln <= 0 && state.dashTimer <= 0) {
+        player.hp -= e.dmg;
+        player.invuln = 0.55;
+        playTone(130, 0.16, 'sawtooth', 0.08);
+        addFloatingText(player.x, player.y - 18, `-${e.dmg}`, '#fb7185');
+        if (player.hp <= 0) {
+          player.hp = 0;
+          updateHud();
+          gameOver();
+          return;
+        }
+      }
+
+      if (e.hp <= 0) {
+        state.kills++;
+        addParticles(e.x, e.y, e.color, e.boss ? 24 : 9);
+        gems.push({ x: e.x, y: e.y, val: e.xp });
+        enemies.splice(i, 1);
+      }
+    }
+
+    // Update gems
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      const dx = player.x - g.x, dy = player.y - g.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < 110) {
+        g.x += (dx / dist) * 320 * dt;
+        g.y += (dy / dist) * 320 * dt;
+      }
+      if (dist < player.r + 12) {
+        gainXp(g.val);
+        playTone(980, 0.05, 'sine', 0.04);
+        gems.splice(i, 1);
+      }
+    }
+
+    // Particles & floating texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 28 * dt; ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  function draw() {
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(w / 2 - player.x, h / 2 - player.y);
+
+    // Grid floor (campus tile feel)
+    const grid = 64;
+    const startX = Math.floor((player.x - w / 2) / grid) * grid;
+    const endX = Math.ceil((player.x + w / 2) / grid) * grid;
+    const startY = Math.floor((player.y - h / 2) / grid) * grid;
+    const endY = Math.ceil((player.y + h / 2) / grid) * grid;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = startX; x <= endX; x += grid) { ctx.moveTo(x, startY); ctx.lineTo(x, endY); }
+    for (let y = startY; y <= endY; y += grid) { ctx.moveTo(startX, y); ctx.lineTo(endX, y); }
+    ctx.stroke();
+
+    // Gems (単位ジェム)
+    for (const g of gems) {
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y - 7);
+      ctx.lineTo(g.x + 6, g.y);
+      ctx.lineTo(g.x, g.y + 7);
+      ctx.lineTo(g.x - 6, g.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Bullets
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    for (const b of bullets) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(b.label, b.x, b.y - 9);
+    }
+
+    // Soldering iron orbit
+    const sw = player.weapons.solder;
+    if (sw.lv > 0) {
+      const count = Math.min(6, 1 + sw.lv);
+      const orbitR = 56;
+      for (let i = 0; i < count; i++) {
+        const ang = sw.angle + (i * Math.PI * 2) / count;
+        const hx = player.x + Math.cos(ang) * orbitR;
+        const hy = player.y + Math.sin(ang) * orbitR;
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Enemies
+    for (const e of enemies) {
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = e.boss ? 'bold 12px sans-serif' : '10px sans-serif';
+      ctx.fillText(e.name, e.x, e.y - e.r - 6);
+    }
+
+    // Player
+    ctx.save();
+    if (player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#090d16';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('高専生', player.x, player.y + 4);
+    ctx.restore();
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 2);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    ctx.font = 'bold 13px sans-serif';
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / 0.85);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // UI buttons
+  document.getElementById('startBtn').onclick = resetGame;
+  document.getElementById('retryBtn').onclick = () => {
+    if (state.mode === 'paused') setPaused(false);
+    else resetGame();
+  };
+  document.getElementById('backTitleBtn').onclick = () => {
+    document.getElementById('endOverlay').style.display = 'none';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('titleOverlay').style.display = 'flex';
+    state.mode = 'title';
+    updateTouchControls();
+  };
+  document.getElementById('pauseBtn').onclick = () => {
+    if (state.mode === 'playing') setPaused(true);
+    else if (state.mode === 'paused') setPaused(false);
+  };
+
+  const sndBtn = document.getElementById('soundToggleBtn');
+  sndBtn.onclick = () => {
+    soundOn = !soundOn;
+    sndBtn.textContent = soundOn ? '🔊 SE: ON' : '🔇 SE: OFF';
+  };
+
+  // Source modal
+  const srcOverlay = document.getElementById('srcOverlay');
+  const srcCodeBlock = document.getElementById('srcCodeBlock');
+  function openSource() {
+    srcCodeBlock.textContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    srcOverlay.style.display = 'flex';
+  }
+  document.getElementById('openSrcBtn').onclick = openSource;
+  document.getElementById('srcBtnHud').onclick = openSource;
+  document.getElementById('srcBtnEnd').onclick = openSource;
+  document.getElementById('closeSrcBtn').onclick = () => { srcOverlay.style.display = 'none'; };
+  document.getElementById('copySrcBtn').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(srcCodeBlock.textContent);
+      document.getElementById('copySrcBtn').textContent = '✅ コピー完了！';
+      setTimeout(() => {
+        document.getElementById('copySrcBtn').textContent = '📋 ソースコードをコピー';
+      }, 1500);
+    } catch (_) {
+      alert('手動で選択してコピーしてください');
+    }
+  };
+})();
+</script>
+</body>
+</html>
